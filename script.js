@@ -23,6 +23,15 @@ const dWBtnClose = document.querySelector("#dWBtnClose");
 const dWText = document.querySelector("#dWText");
 const pencilBtn = document.querySelector("#pencilBtn");
 const goalsForm = document.querySelector("#goals-form");
+const dayModal = document.querySelector("#day-modal");
+const modalDateTitle = document.querySelector("#modal-date-title");
+const dayNoteInput = document.querySelector("#day-note-input");
+const closeDayModalBtn = document.querySelector("#close-day-modal-btn");
+const dayPhotoInput = document.querySelector("#day-photo-input");
+const saveDayBtn = document.querySelector("#save-day-btn");
+const dayPhotosPreview = document.querySelector("#day-photos-preview");
+let selectedDateKey = "";
+
 
 // -commit "Зацеп кнопки бургер-меню"
 const burgerBtn = document.querySelector(".menu-btn");
@@ -65,7 +74,7 @@ async function loadTasksFromServer() {
 loadTasksFromServer();
 
 async function loadGoalsFromServer() {
-    const responce = await fetch("http://localhost:3000/api/goals", { cache: "no-store"});
+    const responce = await fetch("http://localhost:3000/api/goals", { cache: "no-store" });
     const data = await responce.json();
     goalsDatabase = data;
     renderGoals();
@@ -278,7 +287,23 @@ btnGoHome.addEventListener("click", function () {
     mainScreen.classList.remove("hidden");
 });
 
+let calendarEvents = {};
 
+async function loadCalendarFromServer() {
+    const response = await fetch("http://localhost:3000/api/calendar", {
+        cache: "no-store"
+    });
+    const data = await response.json();
+    calendarEvents = {};
+    data.forEach(function (item) {
+        calendarEvents[item.dateKey] = {
+            color: item.color,
+            note: item.note,
+            photoURL: item.photoURL
+        };
+    });
+    renderCalendar();
+}
 
 
 function renderCalendar() {
@@ -297,27 +322,65 @@ function renderCalendar() {
         emptyDiv.classList.add("calendar-empty");
         calendarGrid.appendChild(emptyDiv);
     }
+
     for (let i = 1; i <= daysInMonth; i++) {
+        const dateKey = currentYear + "-" + (currentMonth + 1) + "-" + i;
         const dayDiv = document.createElement("div");
+        dayDiv.addEventListener("contextmenu", function (event) {
+            dayPhotosPreview.innerHTML = "";
+            dayPhotoInput.value = "";
+            if(calendarEvents[dateKey]?.photoURL) {
+                const photos = JSON.parse(calendarEvents[dateKey].photoURL);
+                photos.forEach(function (src) {
+                    const img = document.createElement("img");
+                    img.src = "http://localhost:3000" + src;
+                    img.style.width = "80px";
+                    dayPhotosPreview.appendChild(img);
+                });
+            }
+            
+            event.preventDefault();
+            selectedDateKey = dateKey;
+            modalDateTitle.textContent = dateKey;
+            if (calendarEvents[dateKey]) {
+                dayNoteInput.value = calendarEvents[dateKey].note || "";
+            } else {
+                dayNoteInput.value = "";
+            }
+            dayModal.classList.remove("hidden");
+        });
+        if (calendarEvents[dateKey]) {
+            dayDiv.classList.add(calendarEvents[dateKey].color);
+        }
         dayDiv.textContent = i;
         dayDiv.classList.add("calendar-day");
         calendarGrid.appendChild(dayDiv);
-        dayDiv.addEventListener("click", function () {
+        dayDiv.addEventListener("click", async function () {
+            let selectedColor = "";
             if (dayDiv.classList.contains("day-green")) {
                 dayDiv.classList.remove("day-green");
                 dayDiv.classList.add("day-red");
+                selectedColor = "day-red";
             } else if (dayDiv.classList.contains("day-red")) {
                 dayDiv.classList.remove("day-red");
                 dayDiv.classList.add("day-yellow");
+                selectedColor = "day-yellow";
             } else {
                 dayDiv.classList.remove("day-yellow");
                 dayDiv.classList.add("day-green");
+                selectedColor = "day-green";
             }
+            calendarEvents[dateKey] = { color: selectedColor, note: "", photoURL: "" };
+            await fetch("http://localhost:3000/api/calendar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ dateKey: dateKey, color: selectedColor, note: "", photoURL: "" })
+            });
         });
     }
 }
 renderCalendar();
-
+loadCalendarFromServer();
 
 nextMonthBtn.addEventListener("click", function () {
     currentMonth++;
@@ -384,14 +447,24 @@ function renderGoals() {
         checkbox.type = "checkbox";
         checkbox.checked = goal.isDone;
         checkbox.classList.add("goal-checkbox");
-        checkbox.addEventListener("change", function () {
+        checkbox.addEventListener("change", async function () {
+            await fetch("http://localhost:3000/api/goals/delete", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: goal.id, isDone: checkbox.checked })
+            });
             goal.isDone = checkbox.checked;
             renderGoals();
         });
         const delBtn = document.createElement("button");
         delBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
         delBtn.classList.add("delete-goal-btn");
-        delBtn.addEventListener("click", function () {
+        delBtn.addEventListener("click", async function () {
+            await fetch("http://localhost:3000/api/goals/delete", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: goal.id })
+            });
             goalsDatabase.splice(index, 1);
             renderGoals();
         });
@@ -426,4 +499,24 @@ function renderGoals() {
 
 dWBtnClose.addEventListener("click", function () {
     discriptionWindow.classList.add("hidden");
+});
+
+closeDayModalBtn.addEventListener("click", function () {
+    dayModal.classList.add("hidden");
+});
+
+saveDayBtn.addEventListener("click", async function() {
+    const formData = new FormData();
+    formData.append("dateKey", selectedDateKey);
+    formData.append("color", calendarEvents[selectedDateKey]?.color || "");
+    formData.append("note", dayNoteInput.value);
+    Array.from(dayPhotoInput.files).forEach(function (file) {
+    formData.append("photos", file);
+    });
+    await fetch("http://localhost:3000/api/calendar", {
+        method: "POST",
+        body: formData
+    });
+    await loadCalendarFromServer();
+    dayModal.classList.add("hidden");
 });
