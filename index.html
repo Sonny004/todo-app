@@ -10,6 +10,7 @@
 </head>
 
 <body>
+    <div id="main-app" class="hidden">
     <main class="todo-container">
         <div class="sidebar-menu">
             <div class="sidebar-profile">
@@ -87,6 +88,25 @@
         <section id="screenTimer" class="hidden"></section>
         <section id="screenHabits" class="hidden"></section>
     </main>
+    </div>
+    <section id="screenAuth">
+        <h2>Зарегистрироваться</h2>
+        <input type="text" id="auth-login" placeholder="Придумайте логин">
+        <input type="password" id="auth-password" placeholder="Придумайте пароль">
+        <p id="auth-error"></p>
+        <div id="btn-section">
+        <button id="btn-regist">Зарегистрироваться</button>
+        <button id="login-btn">Войти в аккаунт</button>
+        </div>
+    </section>
+    <section id="screenEnt" class="hidden">
+        <h2>Войти</h2>
+        <input type="text" id="ent-login" placeholder="Введите логин">
+        <input type="password" id="ent-password" placeholder="Введите пароль">
+        <p id="ent-error"></p>
+        <button id="btn-login">Войти</button>
+        <button id="register-btn">Зарегистрироваться</button>
+    </section>
     <div id="day-modal" class="modal hidden">
         <div class="modal-content">
             <div id="modal-header">

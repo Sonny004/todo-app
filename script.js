@@ -30,7 +30,25 @@ const closeDayModalBtn = document.querySelector("#close-day-modal-btn");
 const dayPhotoInput = document.querySelector("#day-photo-input");
 const saveDayBtn = document.querySelector("#save-day-btn");
 const dayPhotosPreview = document.querySelector("#day-photos-preview");
+const screenEnt = document.querySelector("#screenEnt");
+const screenAuth = document.querySelector("#screenAuth");
+const mainApp = document.querySelector("#main-app");
+const loginBtn = document.querySelector("#login-btn");
+const registerBtn = document.querySelector("#register-btn");
+const authLogin = document.querySelector("#auth-login");
+const authPassword = document.querySelector("#auth-password");
+const btnRegistr = document.querySelector("#btn-regist");
+const authError = document.querySelector("#auth-error");
+const btnLogin = document.querySelector("#btn-login");
+const entLogin = document.querySelector("#ent-login");
+const entPassword = document.querySelector("#ent-password");
+const entError = document.querySelector("#ent-error");
 let selectedDateKey = "";
+function getCurrentUserId() {
+    const user = JSON.parse(localStorage.getItem("currentUser"));
+    return user ? user.id : null;
+}
+
 
 
 // -commit "Зацеп кнопки бургер-меню"
@@ -66,7 +84,7 @@ burgerBtn.addEventListener("click", function () {
 let myDatabase = [];
 
 async function loadTasksFromServer() {
-    const response = await fetch("http://localhost:3000/api/tasks", { cache: "no-store" });
+    const response = await fetch("http://localhost:3000/api/tasks?user_id=" + getCurrentUserId(), { cache: "no-store" });
     const data = await response.json();
     myDatabase = data;
     renderTasks();
@@ -74,7 +92,7 @@ async function loadTasksFromServer() {
 loadTasksFromServer();
 
 async function loadGoalsFromServer() {
-    const responce = await fetch("http://localhost:3000/api/goals", { cache: "no-store" });
+    const responce = await fetch("http://localhost:3000/api/goals?user_id=" + getCurrentUserId(), { cache: "no-store" });
     const data = await responce.json();
     goalsDatabase = data;
     renderGoals();
@@ -98,6 +116,7 @@ async function main() {
     // -commit "Создание объекта задачи"
 
     const taskObject = {
+        user_id: getCurrentUserId(),
         text: userText,
         id: taskNumber + 1,
         isDone: false
@@ -133,7 +152,7 @@ function renderTasks() {
         span.textContent = task.text;
         const numberSpan = document.createElement("span");
         numberSpan.classList.add("task-number");
-        numberSpan.textContent = task.id;
+        numberSpan.textContent = index + 1;
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
         checkbox.checked = task.isDone;
@@ -290,7 +309,7 @@ btnGoHome.addEventListener("click", function () {
 let calendarEvents = {};
 
 async function loadCalendarFromServer() {
-    const response = await fetch("http://localhost:3000/api/calendar", {
+    const response = await fetch("http://localhost:3000/api/calendar?user_id=" + getCurrentUserId(), {
         cache: "no-store"
     });
     const data = await response.json();
@@ -374,7 +393,7 @@ function renderCalendar() {
             await fetch("http://localhost:3000/api/calendar", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ dateKey: dateKey, color: selectedColor, note: "", photoURL: "" })
+                body: JSON.stringify({ user_id: getCurrentUserId(), dateKey: dateKey, color: selectedColor, note: "", photoURL: "" })
             });
         });
     }
@@ -420,6 +439,7 @@ addGoalBtn.addEventListener("click", async function () {
     if (goalTitleInput.value.trim() === "")
         return;
     const newGoal = {
+        user_id: getCurrentUserId(),
         id: Date.now(),
         title: goalTitleInput.value.trim(),
         deadline: goalDateInput.value,
@@ -448,7 +468,7 @@ function renderGoals() {
         checkbox.checked = goal.isDone;
         checkbox.classList.add("goal-checkbox");
         checkbox.addEventListener("change", async function () {
-            await fetch("http://localhost:3000/api/goals/delete", {
+            await fetch("http://localhost:3000/api/goals/toggle", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id: goal.id, isDone: checkbox.checked })
@@ -507,6 +527,7 @@ closeDayModalBtn.addEventListener("click", function () {
 
 saveDayBtn.addEventListener("click", async function() {
     const formData = new FormData();
+    formData.append("user_id", getCurrentUserId());
     formData.append("dateKey", selectedDateKey);
     formData.append("color", calendarEvents[selectedDateKey]?.color || "");
     formData.append("note", dayNoteInput.value);
@@ -519,4 +540,68 @@ saveDayBtn.addEventListener("click", async function() {
     });
     await loadCalendarFromServer();
     dayModal.classList.add("hidden");
+});
+
+
+loginBtn.addEventListener("click", function(){
+    screenAuth.classList.add("hidden");
+    screenEnt.classList.remove("hidden");
+});
+
+
+registerBtn.addEventListener("click", function(){
+    screenEnt.classList.add("hidden");
+    screenAuth.classList.remove("hidden");
+});
+
+
+btnRegistr.addEventListener("click", async function() {
+    const resLog = authLogin.value;
+    const resPas = authPassword.value;
+    const response = await fetch("http://localhost:3000/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ login: resLog, password: resPas})
+    });
+    if (response.ok) {
+        const user = await response.json();
+        localStorage.setItem("currentUser", JSON.stringify(user));
+        await loadTasksFromServer();
+        await loadGoalsFromServer();
+        await loadCalendarFromServer();
+        screenAuth.classList.add("hidden");
+        mainApp.classList.remove("hidden");
+    } else {
+        const errData = await response.json();
+        authError.textContent = errData.error;
+    }
+});
+
+// if (localStorage.getItem("currentUser")) {
+//     screenAuth.classList.add("hidden");
+//     mainApp.classList.remove("hidden");
+// }
+
+
+
+btnLogin.addEventListener("click", async function() {
+    const resultLog = entLogin.value;
+    const resultPas = entPassword.value;
+    const response = await fetch("http://localhost:3000/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ login: resultLog, password: resultPas})
+    });
+    if (response.ok) {
+        const user = await response.json();
+        localStorage.setItem("currentUser", JSON.stringify(user));
+        await loadTasksFromServer();
+        await loadGoalsFromServer();
+        await loadCalendarFromServer();
+        screenEnt.classList.add("hidden");
+        mainApp.classList.remove("hidden");
+    } else {
+        const errData = await response.json();
+        entError.textContent = errData.error;
+    }
 });

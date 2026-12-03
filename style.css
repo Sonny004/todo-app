@@ -34,6 +34,12 @@ body {
     margin-bottom: 10px;
 }
 
+#main-app {
+    width: 100%;
+    max-width: var(--app-wigth);
+    height: 667px;
+}
+
 .tasks-list {
     list-style: none;
     margin-top: 10px;
@@ -519,7 +525,8 @@ body {
 
 #discriptionWindow {
     position: fixed;
-    top: 50%; left: 50%;
+    top: 50%;
+    left: 50%;
     transform: translate(-50%, -50%);
     z-index: 1000;
     display: flex;
@@ -527,7 +534,7 @@ body {
     padding: 14px;
     border-radius: 16px;
     background-color: #f8fafc;
-    box-shadow:  0 25px 50px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
     color: #1e293b;
     height: 200px;
     width: 320px;
@@ -647,6 +654,42 @@ body {
 #save-day-btn {
     background-color: #ffffff;
 }
+
+
+#screenAuth,
+#screenEnt {
+    background-color: #ffffff;
+    width: 100%;
+    max-width: var(--app-wigth);
+    height: 667px;
+    border-radius: 40px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    padding: 10px 20px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin-bottom: 10px;
+    gap: 8px;
+}
+
+#screenAuth h2 {
+    text-align: center;
+    font-family: Inter, sans-serif;
+}
+
+#login-btn {
+    flex-shrink: 0;
+    flex-grow: 0;
+}
+
+#auth-login {
+    /* margin-left: 50px; */
+    flex-grow: 0;
+    width: 150px;
+    height: 25px;
+}
+
 
 .hidden {
     display: none !important;
