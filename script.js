@@ -353,7 +353,8 @@ function renderCalendar() {
                 photos.forEach(function (src) {
                     const img = document.createElement("img");
                     img.src = "http://localhost:3000" + src;
-                    img.style.width = "80px";
+                    img.style.width = "350px";
+                    img.style.height = "auto";
                     dayPhotosPreview.appendChild(img);
                 });
             }
@@ -577,10 +578,10 @@ btnRegistr.addEventListener("click", async function() {
     }
 });
 
-// if (localStorage.getItem("currentUser")) {
-//     screenAuth.classList.add("hidden");
-//     mainApp.classList.remove("hidden");
-// }
+if (localStorage.getItem("currentUser")) {
+    screenAuth.classList.add("hidden");
+    mainApp.classList.remove("hidden");
+}
 
 
 
