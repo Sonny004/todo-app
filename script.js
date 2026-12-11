@@ -43,6 +43,23 @@ const btnLogin = document.querySelector("#btn-login");
 const entLogin = document.querySelector("#ent-login");
 const entPassword = document.querySelector("#ent-password");
 const entError = document.querySelector("#ent-error");
+const btnExit = document.querySelector("#exit-btn");
+const btnPen = document.querySelector("#penBtn");
+const formHabits = document.querySelector("#habitsForm");
+const btnIntervalToday = document.querySelector("#interval-today");
+const btnIntervalPermonent = document.querySelector("#interval-permonent");
+const formIntervalToday = document.querySelector("#form-interval-today");
+const formIntervalPermonent = document.querySelector("#form-interval-permonent");
+const btnAddHabit = document.querySelector("#add-habit-btn");
+const habitStartDate = document.querySelector("#habit-start-date");
+const habitEndDate = document.querySelector("#habit-end-date");
+const habitStartTime = document.querySelector("#habit-start-time");
+const habitEndTime = document.querySelector("#habit-end-time");
+const habitsDescription = document.querySelector("#habitsDescriptiopn");
+const habitsTitle = document.querySelector("#habitsTitle");
+const habitIntervalValue = document.querySelector("#habit-interval-value");
+const habitIntervalUnit = document.querySelector("#habit-interval-unit");
+const habitCard = document.querySelector("#habit-card");
 let selectedDateKey = "";
 function getCurrentUserId() {
     const user = JSON.parse(localStorage.getItem("currentUser"));
@@ -63,6 +80,7 @@ const weekPlanScreen = document.querySelector("#screenWeekPlan");
 const timerScreen = document.querySelector("#screenTimer");
 const habitsScreen = document.querySelector("#screenHabits");
 const settingsScreen = document.querySelector("#screenSettings");
+const profileScreen = document.querySelector("#screenProfile");
 
 
 // -commit "Зацепы пунктов бокового меню"
@@ -73,6 +91,7 @@ const btnWeekPlan = document.querySelector("#menuWeekPlan");
 const btnTimer = document.querySelector("#menuTimer");
 const btnHabits = document.querySelector("#menuHabits");
 const btnSettings = document.querySelector("#menuSettings");
+const btnProfile = document.querySelector("#menuProfile");
 
 // -commit "Датчик открытия бургер-меню"
 burgerBtn.addEventListener("click", function () {
@@ -246,7 +265,7 @@ renderTasks();
 // -commit "SPA-коммутотор: переход на экран календаря"
 btnCalendar.addEventListener("click", function () {
     sidebarMenu.classList.remove("open");
-    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen].forEach(screen => {
+    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen, profileScreen].forEach(screen => {
         screen.classList.add("hidden");
     });
     calendarScreen.classList.remove("hidden");
@@ -255,7 +274,7 @@ btnCalendar.addEventListener("click", function () {
 // -commit "SPA-коммутотор: переход на экран целей на период"
 btnGoals.addEventListener("click", function () {
     sidebarMenu.classList.remove("open");
-    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen].forEach(screen => {
+    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen, profileScreen].forEach(screen => {
         screen.classList.add("hidden");
     });
     goalsScreen.classList.remove("hidden");
@@ -264,7 +283,7 @@ btnGoals.addEventListener("click", function () {
 // -commit "SPA-коммутотор: переход на экран план на неделю"
 btnWeekPlan.addEventListener("click", function () {
     sidebarMenu.classList.remove("open");
-    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen].forEach(screen => {
+    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen, profileScreen].forEach(screen => {
         screen.classList.add("hidden");
     });
     weekPlanScreen.classList.remove("hidden");
@@ -273,7 +292,7 @@ btnWeekPlan.addEventListener("click", function () {
 // -commit "SPA-коммутотор: переход на экран таймер"
 btnTimer.addEventListener("click", function () {
     sidebarMenu.classList.remove("open");
-    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen].forEach(screen => {
+    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen, profileScreen].forEach(screen => {
         screen.classList.add("hidden");
     });
     timerScreen.classList.remove("hidden");
@@ -282,7 +301,7 @@ btnTimer.addEventListener("click", function () {
 // -commit "SPA-коммутотор: переход на экран таймера привычек"
 btnHabits.addEventListener("click", function () {
     sidebarMenu.classList.remove("open");
-    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen].forEach(screen => {
+    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen, profileScreen].forEach(screen => {
         screen.classList.add("hidden");
     });
     habitsScreen.classList.remove("hidden");
@@ -291,7 +310,7 @@ btnHabits.addEventListener("click", function () {
 // -commit "SPA-коммутотор: переход на экран настроек"
 btnSettings.addEventListener("click", function () {
     sidebarMenu.classList.remove("open");
-    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen].forEach(screen => {
+    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen, profileScreen].forEach(screen => {
         screen.classList.add("hidden");
     });
     settingsScreen.classList.remove("hidden");
@@ -300,10 +319,19 @@ btnSettings.addEventListener("click", function () {
 // -commit "SPA-коммутотор: переход на главный экран"
 btnGoHome.addEventListener("click", function () {
     sidebarMenu.classList.remove("open");
-    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen].forEach(screen => {
+    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen, profileScreen].forEach(screen => {
         screen.classList.add("hidden");
     });
     mainScreen.classList.remove("hidden");
+});
+
+// -commit "SPA-коммутотор: переход на главный экран"
+btnProfile.addEventListener("click", function () {
+    sidebarMenu.classList.remove("open");
+    [mainScreen, calendarScreen, goalsScreen, weekPlanScreen, timerScreen, habitsScreen, settingsScreen, profileScreen].forEach(screen => {
+        screen.classList.add("hidden");
+    });
+    profileScreen.classList.remove("hidden");
 });
 
 let calendarEvents = {};
@@ -348,7 +376,7 @@ function renderCalendar() {
         dayDiv.addEventListener("contextmenu", function (event) {
             dayPhotosPreview.innerHTML = "";
             dayPhotoInput.value = "";
-            if(calendarEvents[dateKey]?.photoURL) {
+            if (calendarEvents[dateKey]?.photoURL) {
                 const photos = JSON.parse(calendarEvents[dateKey].photoURL);
                 photos.forEach(function (src) {
                     const img = document.createElement("img");
@@ -358,7 +386,7 @@ function renderCalendar() {
                     dayPhotosPreview.appendChild(img);
                 });
             }
-            
+
             event.preventDefault();
             selectedDateKey = dateKey;
             modalDateTitle.textContent = dateKey;
@@ -526,14 +554,14 @@ closeDayModalBtn.addEventListener("click", function () {
     dayModal.classList.add("hidden");
 });
 
-saveDayBtn.addEventListener("click", async function() {
+saveDayBtn.addEventListener("click", async function () {
     const formData = new FormData();
     formData.append("user_id", getCurrentUserId());
     formData.append("dateKey", selectedDateKey);
     formData.append("color", calendarEvents[selectedDateKey]?.color || "");
     formData.append("note", dayNoteInput.value);
     Array.from(dayPhotoInput.files).forEach(function (file) {
-    formData.append("photos", file);
+        formData.append("photos", file);
     });
     await fetch("http://localhost:3000/api/calendar", {
         method: "POST",
@@ -544,25 +572,25 @@ saveDayBtn.addEventListener("click", async function() {
 });
 
 
-loginBtn.addEventListener("click", function(){
+loginBtn.addEventListener("click", function () {
     screenAuth.classList.add("hidden");
     screenEnt.classList.remove("hidden");
 });
 
 
-registerBtn.addEventListener("click", function(){
+registerBtn.addEventListener("click", function () {
     screenEnt.classList.add("hidden");
     screenAuth.classList.remove("hidden");
 });
 
 
-btnRegistr.addEventListener("click", async function() {
+btnRegistr.addEventListener("click", async function () {
     const resLog = authLogin.value;
     const resPas = authPassword.value;
     const response = await fetch("http://localhost:3000/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ login: resLog, password: resPas})
+        body: JSON.stringify({ login: resLog, password: resPas })
     });
     if (response.ok) {
         const user = await response.json();
@@ -570,8 +598,11 @@ btnRegistr.addEventListener("click", async function() {
         await loadTasksFromServer();
         await loadGoalsFromServer();
         await loadCalendarFromServer();
+        await loadHabitsFromServer();
         screenAuth.classList.add("hidden");
         mainApp.classList.remove("hidden");
+        profileScreen.classList.add("hidden");
+        mainScreen.classList.remove("hidden");
     } else {
         const errData = await response.json();
         authError.textContent = errData.error;
@@ -584,14 +615,26 @@ if (localStorage.getItem("currentUser")) {
 }
 
 
+btnExit.addEventListener("click", function () {
+    localStorage.removeItem("currentUser");
+    mainApp.classList.add("hidden");
+    screenEnt.classList.remove("hidden");
+    myDatabase = [];
+    goalsDatabase = [];
+    calendarEvents = [];
+    habitsData = [];
+});
 
-btnLogin.addEventListener("click", async function() {
+
+
+
+btnLogin.addEventListener("click", async function () {
     const resultLog = entLogin.value;
     const resultPas = entPassword.value;
     const response = await fetch("http://localhost:3000/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ login: resultLog, password: resultPas})
+        body: JSON.stringify({ login: resultLog, password: resultPas })
     });
     if (response.ok) {
         const user = await response.json();
@@ -599,10 +642,180 @@ btnLogin.addEventListener("click", async function() {
         await loadTasksFromServer();
         await loadGoalsFromServer();
         await loadCalendarFromServer();
+        await loadHabitsFromServer();
         screenEnt.classList.add("hidden");
+        profileScreen.classList.add("hidden");
         mainApp.classList.remove("hidden");
+        mainScreen.classList.remove("hidden");
+
+
     } else {
         const errData = await response.json();
         entError.textContent = errData.error;
     }
 });
+
+btnPen.addEventListener("click", function () {
+    formHabits.classList.toggle("hidden");
+});
+
+btnIntervalToday.addEventListener("click", function () {
+    formIntervalPermonent.classList.add("hidden");
+    formIntervalToday.classList.remove("hidden");
+});
+
+
+btnIntervalPermonent.addEventListener("click", function () {
+    formIntervalPermonent.classList.remove("hidden");
+});
+
+let habitsData = []
+
+async function loadHabitsFromServer() {
+    const response = await fetch("http://localhost:3000/api/habits?user_id=" + getCurrentUserId(), { cache: "no-store" });
+    const data = await response.json();
+    habitsData = data;
+    renderHabits();
+}
+loadHabitsFromServer();
+
+btnAddHabit.addEventListener("click", async function () {
+    const title = habitsTitle.value;
+    const description = habitsDescription.value;
+    const startTime = habitStartTime.value;
+    const endTime = habitEndTime.value;
+    const intervalValue = habitIntervalValue.value;
+    const intervalSecond = Number(intervalValue) * Number(habitIntervalUnit.value);
+    let mode = "";
+    if (!formIntervalPermonent.classList.contains("hidden")) {
+        mode = "permonent"
+    } else {
+        mode = "today";
+    }
+    const startDate = habitStartDate.value;
+    const endDate = habitEndDate.value;
+    const result = JSON.stringify({
+        user_id: getCurrentUserId(),
+        title: title,
+        description: description,
+        mode: mode,
+        startDate: startDate,
+        endDate: endDate,
+        startTime: startTime,
+        endTime: endTime,
+        intervalSecond: intervalSecond
+    });
+    if ("Notification" in window && Notification.permission !== "granted") {
+        await Notification.requestPermission();
+    }
+    await fetch("http://localhost:3000/api/habits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: result
+    });
+    await loadHabitsFromServer();
+    formHabits.classList.add("hidden");
+});
+
+function renderHabits() {
+    habitCard.innerHTML = "";
+    habitsData.forEach(function (habit, index) {
+        const li = document.createElement("li");
+        const spanNumber = document.createElement("span");
+        spanNumber.textContent = index + 1;
+        spanNumber.classList.add("habits-number");
+        const title = document.createElement("span");
+        title.textContent = habit.title;
+        title.classList.add("habits-title");
+        const description = document.createElement("span");
+        description.textContent = habit.description;
+        description.classList.add("habits-description");
+        li.append(spanNumber, title, description);
+        let startDateInput = null;
+        let endDateInput = null;
+        if (habit.mode === "permonent") {
+            startDateInput = document.createElement("input");
+            startDateInput.type = "date";
+            startDateInput.value = habit.startDate;
+            endDateInput = document.createElement("input");
+            endDateInput.type = "date";
+            endDateInput.value = habit.endDate;
+            li.append(startDateInput, endDateInput);
+            startDateInput.addEventListener("change", updateHabitOnServer);
+            endDateInput.addEventListener("change", updateHabitOnServer);
+        }
+        const startTimeInput = document.createElement("input");
+        startTimeInput.type = "time";
+        startTimeInput.value = habit.startTime;
+        const endTimeInput = document.createElement("input");
+        endTimeInput.type = "time";
+        endTimeInput.value = habit.endTime;
+        const intervalInput = document.createElement("input");
+        intervalInput.type = "number";
+        intervalInput.value = habit.intervalSecond;
+        const selectHabits = document.createElement("select");
+        selectHabits.innerHTML = '<option value="1">сек.</option><option value="60">мин.</option><option value="3600">час.</option>';
+        const habitDeleteBtn = document.createElement("button");
+        habitDeleteBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+        habitDeleteBtn.addEventListener("click", async function () {
+            await fetch("http://localhost:3000/api/habits/delete", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    id: habit.id,
+                    user_id: getCurrentUserId()
+                })
+            });
+            await loadHabitsFromServer();
+        });
+        li.append(startTimeInput, endTimeInput, intervalInput, selectHabits, habitDeleteBtn);
+        habitCard.appendChild(li);
+        async function updateHabitOnServer() {
+            const updatedSeconds = Number(intervalInput.value) * Number(selectHabits.value);
+            const result = JSON.stringify({
+                id: habit.id,
+                user_id: getCurrentUserId(),
+                startDate: startDateInput ? startDateInput.value : "",
+                endDate: endDateInput ? endDateInput.value : "",
+                startTime: startTimeInput.value,
+                endTime: endTimeInput.value,
+                intervalSecond: updatedSeconds
+            });
+            await fetch("http://localhost:3000/api/habits/update", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: result
+            });
+            await loadHabitsFromServer();
+        }
+        startTimeInput.addEventListener("change", updateHabitOnServer);
+        endTimeInput.addEventListener("change", updateHabitOnServer);
+        intervalInput.addEventListener("change", updateHabitOnServer);
+        selectHabits.addEventListener("change", updateHabitOnServer);
+    });
+}
+
+loadHabitsFromServer();
+
+const habitTimers = {};
+setInterval(function () {
+    const now = new Date();
+    const currentTime = now.toTimeString().slice(0, 5);
+    const currentDate = now.toLocaleDateString("sv-SE");
+    habitsData.forEach(function (habit) {
+        const isTimeOk = currentTime >= habit.startTime && currentTime <= habit.endTime;
+        let isDateOk = true;
+        if (habit.mode === "permonent") {
+            isDateOk = currentDate >= habit.startDate && currentDate <= habit.endDate;
+        }
+        if (isTimeOk && isDateOk) {
+        habitTimers[habit.id] = (habitTimers[habit.id] || 0) + 1;
+        if (habitTimers[habit.id] >= habit.intervalSecond) {
+            habitTimers[habit.id] = 0;
+            new Notification(habit.title, {
+                body: habit.description
+            });
+        }
+        }
+    });
+}, 1000);

@@ -50,6 +50,21 @@ db.exec (`
     )
 `)
 
+db.exec (`
+    CREATE TABLE IF NOT EXISTS habits (
+    user_id INTEGER NOT NULL,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT,
+    description TEXT,
+    mode TEXT,
+    startDate TEXT,
+    endDate TEXT,
+    startTime TEXT,
+    endTime TEXT,
+    intervalSecond INTEGER
+    )
+`);
+
 const PORT = 3000;
 
 app.get("/", function(req, res){
@@ -80,6 +95,13 @@ app.get("/api/calendar", function(req, res){
     const calendarFromDb = stmt.all(req.query.user_id);
     res.json(calendarFromDb);
 });
+
+app.get("/api/habits", function(req, res){
+    const stmt = db.prepare("SELECT * FROM habits WHERE user_id = ?");
+    const habitsFromDb = stmt.all(req.query.user_id);
+    res.json(habitsFromDb);
+});
+
 
 app.post("/api/tasks", function(req, res){
     const newTask = req.body;
@@ -125,6 +147,24 @@ app.post("/api/calendar", upload.array("photos", 5), function(req, res){
     });
 });
 
+app.post("/api/habits", function(req, res){
+    const newHabits = req.body;
+    const stmt = db.prepare("INSERT INTO habits (user_id, title, description, mode, startDate, endDate, startTime, endTime, intervalSecond) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    const result = stmt.run(newHabits.user_id, newHabits.title, newHabits.description, newHabits.mode, newHabits.startDate, newHabits.endDate, newHabits.startTime, newHabits.endTime, newHabits.intervalSecond);
+    res.json({
+        user_id: newHabits.user_id,
+        id: Number(result.lastInsertRowid),
+        title: newHabits.title,
+        description: newHabits.description,
+        mode: newHabits.mode,
+        startDate: newHabits.startDate,
+        endDate: newHabits.endDate,
+        startTime: newHabits.startTime,
+        endTime: newHabits.endTime,
+        intervalSecond: newHabits.intervalSecond
+    });
+});
+
 app.post("/api/goals/toggle", function(req, res){
     const taskId = Number(req.body.id);
     const isDoneValue = req.body.isDone ? 1 : 0;
@@ -137,6 +177,21 @@ app.post("/api/goals/delete", function(req, res){
     const isDeletedValue = 1;
     db.exec(`UPDATE goals SET isDeleted = ${isDeletedValue} WHERE id = ${taskId}`);
     res.json({ id: taskId, isDeleted: isDeletedValue });
+});
+
+app.post("/api/habits/delete", function(req, res){
+    const habitId = Number(req.body.id);
+    const userId = req.body.user_id;
+    const stmt = db.prepare(`DELETE FROM habits WHERE id = ? AND user_id = ?`);
+    stmt.run(habitId, userId);
+    res.json({ success: true });
+});
+
+app.post("/api/habits/update", function(req, res){
+    const updateHabits = req.body;
+    const stmt = db.prepare("UPDATE habits SET startDate = ?, endDate = ?, startTime = ?, endTime = ?, intervalSecond = ? WHERE id = ? AND user_id = ?");
+    const result = stmt.run(updateHabits.startDate, updateHabits.endDate, updateHabits.startTime, updateHabits.endTime, updateHabits.intervalSecond, updateHabits.id, updateHabits.user_id);
+    res.json({ success: true });
 });
 
 app.post("/api/register", function(req, res){

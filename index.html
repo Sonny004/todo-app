@@ -31,6 +31,9 @@
                 <li id="menuTimer"><a href="#">⏱️ Многозадачный таймер</a></li>
                 <li id="menuHabits"><a href="#">🔔 Таймер привычек</a></li>
             </ul>
+            <div id="profile-container">
+                <button id="menuProfile">Профиль</button>
+            </div>
         </div>
         <header class="todo-header">
             <input type="checkbox" id="menu-toggle" class="menu-toggle-input">
@@ -86,7 +89,42 @@
         </section>
         <section id="screenWeekPlan" class="hidden"></section>
         <section id="screenTimer" class="hidden"></section>
-        <section id="screenHabits" class="hidden"></section>
+        <section id="screenHabits" class="hidden">
+            <div id="habitsHeader">
+            <button id="penBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></button>
+            <h2>Полезные привычки в течении дня</h2>
+            </div>
+            <div id="habitsForm" class="hidden">
+                <input id="habitsTitle" placeholder="Введите название привычки...">
+                <input type="text" id="habitsDescriptiopn" placeholder="Введите описание привычки...">
+                <div id="inteval-habits">
+                <button id="interval-today">В течении дня</button>
+                <button id="interval-permonent">Опрделённый промежуток</button>
+                </div>
+                <div id="form-interval-today" class="hidden">
+                    <input type="time" id="habit-start-time">
+                    <input type="time" id="habit-end-time">
+                    <input type="number" id="habit-interval-value" placeholder="Каждые" min="1">
+                    <select id="habit-interval-unit">
+                        <option value="1">сек.</option>
+                        <option value="60">мин.</option>
+                        <option value="3600">час.</option>
+                    </select>
+                </div>
+                <div id="form-interval-permonent" class="hidden">
+                    <input type="date" id="habit-start-date">
+                    <input type="date" id="habit-end-date">
+                </div>
+                <button id="add-habit-btn">Добавить</button>
+            </div>
+            <div id="habits-cards">
+                <ul id="habit-card"></ul>
+            </div>
+        </section>
+        <section id="screenProfile" class="hidden">
+            <h2 id="profile-title">Профиль</h2>
+            <button id="exit-btn">Выйти из аккаунта</button>
+        </section>
     </main>
     </div>
     <section id="screenAuth">

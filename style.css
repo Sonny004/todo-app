@@ -828,6 +828,38 @@ body {
     display: none;
 }
 
+#profile-container {
+    margin-top: 270px;
+}
+
+#exit-btn {
+    background-color: rgb(255, 13, 13);
+}
+
+#profile-container button {
+    background-color: transparent;
+    color: #ffffff;
+    border: none;
+}
+
+#habitsHeader {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+}
+
+#habitsHeader h2 {
+    font-weight: bolder;
+}
+
+#penBtn {
+    height: 30px;
+    background-color: transparent;
+    border: none;
+    border-radius: 50%;
+}
 
 .hidden {
     display: none !important;
