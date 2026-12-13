@@ -7,8 +7,19 @@ app.use(cors());
 app.use(express.json());
 const multer = require("multer");
 const crypto = require("crypto");
+const webpush = require("web-push");
+const publicVapidKey = "BIr4QZcF6ACeE6QoeU-rAUrJn4ENlGCdnyrB4Lo4orwBfdIKnSFSQESUcS3ydRwghqd-4OZjZLluUljhhOFWfuw";
+const privateVapidKey = "Marp6kI682qPnIwknJSD-d_mtlXGqjnD7-km2RQKFnE";
+webpush.setVapidDetails("mailto:test@example.com", publicVapidKey, privateVapidKey);
 const upload = multer({ dest: "uploads/" });
 app.use("/uploads", express.static("uploads"));
+db.exec(`
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    subscription TEXT NOT NULL UNIQUE
+    )
+`);
 db.exec(`
     CREATE TABLE IF NOT EXISTS tasks (
         user_id INTEGER NOT NULL,
@@ -221,6 +232,47 @@ app.post("/api/login", function(req, res){
         res.status(401).json({ error: "Неверный логин или пароль" });
     }
 });
+
+app.post("/api/subscribe", function(req, res){
+    const userId = req.body.user_id;
+    const subscription = JSON.stringify(req.body.subscription);
+    const stmt = db.prepare("INSERT OR REPLACE INTO push_subscriptions (user_id, subscription) VALUES(?, ?)");
+    stmt.run(userId, subscription);
+    res.status(201).json({ success:true });
+});
+
+const serverHabitTimers = {};
+setInterval(function () {
+    const stmt = db.prepare("SELECT * FROM habits");
+    const allHabits = stmt.all();
+    const now = new Date();
+    const currentTime = now.toTimeString().slice(0, 5);
+    const currentDate = now.toLocaleDateString("sv-SE");
+    allHabits.forEach(function (habit){
+        const isTimeOk = currentTime >= habit.startTime && currentTime <= habit.endTime;
+        let isDateOk = true;
+        if (habit.mode === "permonent") {
+            isDateOk = currentDate >= habit.startDate && currentDate <= habit.endDate;
+        }
+        if (isTimeOk && isDateOk) {
+            serverHabitTimers[habit.id] = (serverHabitTimers[habit.id] || 0) + 1;
+            if(serverHabitTimers[habit.id] >= habit.intervalSecond) {
+                serverHabitTimers[habit.id] = 0;
+                const subStmt = db.prepare("SELECT * FROM push_subscriptions WHERE user_id = ?");
+                const subs = subStmt.all(habit.user_id);
+                const payload = JSON.stringify({
+                    title: habit.title,
+                    body: habit.description
+                });
+                subs.forEach(function(row){
+                    webpush.sendNotification(JSON.parse(row.subscription), payload).catch(function (err){
+                        console.log("Ошибка отправки пуша:", err.statusCode);
+                    });
+                });
+            }
+        }
+    });
+}, 1000);
 
 app.listen(PORT, function(){
     console.log("Сервер запущен на http://localhost:" + PORT);

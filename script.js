@@ -708,6 +708,7 @@ btnAddHabit.addEventListener("click", async function () {
     if ("Notification" in window && Notification.permission !== "granted") {
         await Notification.requestPermission();
     }
+    await subscribeUserToPush();
     await fetch("http://localhost:3000/api/habits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -797,8 +798,12 @@ function renderHabits() {
 
 loadHabitsFromServer();
 
+let isPushActive = false;
+
+
 const habitTimers = {};
 setInterval(function () {
+    if(isPushActive) return;
     const now = new Date();
     const currentTime = now.toTimeString().slice(0, 5);
     const currentDate = now.toLocaleDateString("sv-SE");
@@ -809,13 +814,40 @@ setInterval(function () {
             isDateOk = currentDate >= habit.startDate && currentDate <= habit.endDate;
         }
         if (isTimeOk && isDateOk) {
-        habitTimers[habit.id] = (habitTimers[habit.id] || 0) + 1;
-        if (habitTimers[habit.id] >= habit.intervalSecond) {
-            habitTimers[habit.id] = 0;
-            new Notification(habit.title, {
-                body: habit.description
-            });
-        }
+            habitTimers[habit.id] = (habitTimers[habit.id] || 0) + 1;
+            if (habitTimers[habit.id] >= habit.intervalSecond) {
+                habitTimers[habit.id] = 0;
+                new Notification(habit.title, {
+                    body: habit.description
+                });
+            }
         }
     });
 }, 1000);
+
+async function subscribeUserToPush() {
+    try {
+        if ("serviceWorker" in navigator && getCurrentUserId()) {
+            const publicVapidKey = "BIr4QZcF6ACeE6QoeU-rAUrJn4ENlGCdnyrB4Lo4orwBfdIKnSFSQESUcS3ydRwghqd-4OZjZLluUljhhOFWfuw";
+            const registration = await navigator.serviceWorker.register("./sw.js");
+            const subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: publicVapidKey
+            });
+
+            await fetch("http://localhost:3000/api/subscribe", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    user_id: getCurrentUserId(),
+                    subscription: subscription
+                })
+            });
+            isPushActive = true;
+        }
+    } catch (err) { console.log("Push недоступен:", err); }
+}
+
+if (Notification.permission === "granted") {
+    subscribeUserToPush();
+}
