@@ -32,6 +32,7 @@
                 <li id="menuHabits"><a href="#">🔔 Таймер привычек</a></li>
             </ul>
             <div id="profile-container">
+                <img id="mini-avatar" scr="" alt="">
                 <button id="menuProfile">Профиль</button>
             </div>
         </div>
@@ -123,7 +124,58 @@
         </section>
         <section id="screenProfile" class="hidden">
             <h2 id="profile-title">Профиль</h2>
+            <img id="profile-avatar">
+            <div id="nickname-container">
+                <p>имя</p>
+                <p id="result-nickname"></p>
+            </div>
+            <div id="login-container">
+                <p>Логин</p>
+                <p id="result-login"></p>
+            </div>
+            <div id="date-regist-container">
+                <p>Дата регистрации</p>
+                <p id="result-regist"></p>
+            </div>
+            <div id="birthday-container">
+                <p>День рождения</p>
+                <p id="result-birthday"></p>
+            </div>
+            <div id="main-goal-container">
+                <p>Главная цель</p>
+                <p id="result-main-goal"></p>
+            </div>
+            <div id="mail-container">
+                <p>Почта</p>
+                <p id="result-mail"></p>
+            </div>
             <button id="exit-btn">Выйти из аккаунта</button>
+        </section>
+        <section id="screenProfileImprove" class="hidden">
+            <h2 id="profile-title">Изменение профиля</h2>
+            <img id="profile-avatar">
+            <button id="add-photo-profile">Добавить фото профиля</button>
+            <button id="delete-photo-profile">Удалить фото профиля</button>
+            <div id="nickname-container">
+                <p>имя</p>
+                <input id="input-nickname">
+            </div>
+            <div id="login-container">
+                <p>Логин</p>
+                <input id="input-login">
+            </div>
+            <div id="birthday-container">
+                <p>День рождения</p>
+                <input type="date" id="input-birthday">
+            </div>
+            <div id="main-goal-container">
+                <p>Главная цель</p>
+                <input id="input-main-goal">
+            </div>
+            <div id="mail-container">
+                <p>Почта</p>
+                <input id="input-mail">
+            </div>
         </section>
     </main>
     </div>

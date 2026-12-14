@@ -60,6 +60,13 @@ const habitsTitle = document.querySelector("#habitsTitle");
 const habitIntervalValue = document.querySelector("#habit-interval-value");
 const habitIntervalUnit = document.querySelector("#habit-interval-unit");
 const habitCard = document.querySelector("#habit-card");
+const profileAvatar = document.querySelector("#profile-avatar");
+const rusultNickName = document.querySelector("#result-nickname");
+const resultLogin = document.querySelector("#result-login");
+const resultRegist = document.querySelector("#result-regist");
+const resultBirthday = document.querySelector("#result-birthday");
+const resultMainGoal = document.querySelector("#result-main-goal");
+const resultMail = document.querySelector("#result-mail");
 let selectedDateKey = "";
 function getCurrentUserId() {
     const user = JSON.parse(localStorage.getItem("currentUser"));
@@ -117,6 +124,23 @@ async function loadGoalsFromServer() {
     renderGoals();
 }
 loadGoalsFromServer();
+
+async function loadProfileFromServer() {
+    if(!getCurrentUserId()) return;
+    const response = await fetch("http://localhost:3000/api/profile?user_id=" + getCurrentUserId(), { cache: "no-store" });
+    const user = await response.json();
+    if(user.photoProfURL) {
+        profileAvatar.src = "http://localhost:3000" + user.photoProfURL;
+    }
+    rusultNickName.textContent = user.nickname || "Не указано";
+    resultLogin.textContent = user.login;
+    resultBirthday.textContent = user.birthDate || "Не указано";
+    resultRegist.textContent = user.createdAt;
+    resultMainGoal.textContent = user.mainGoal || "Не указано";
+    resultMail.textContent = user.email || "Не указанно";
+}
+
+loadProfileFromServer();
 
 // -commit "Счётчик Задач"
 
@@ -599,6 +623,7 @@ btnRegistr.addEventListener("click", async function () {
         await loadGoalsFromServer();
         await loadCalendarFromServer();
         await loadHabitsFromServer();
+        await loadProfileFromServer();
         screenAuth.classList.add("hidden");
         mainApp.classList.remove("hidden");
         profileScreen.classList.add("hidden");
@@ -643,6 +668,7 @@ btnLogin.addEventListener("click", async function () {
         await loadGoalsFromServer();
         await loadCalendarFromServer();
         await loadHabitsFromServer();
+        await loadProfileFromServer();
         screenEnt.classList.add("hidden");
         profileScreen.classList.add("hidden");
         mainApp.classList.remove("hidden");
