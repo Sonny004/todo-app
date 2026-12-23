@@ -67,6 +67,49 @@ const resultRegist = document.querySelector("#result-regist");
 const resultBirthday = document.querySelector("#result-birthday");
 const resultMainGoal = document.querySelector("#result-main-goal");
 const resultMail = document.querySelector("#result-mail");
+const pencilPtofileBtn = document.querySelector("#pencilProfileBtn");
+const profileViewDiv = document.querySelector("#profile-view");
+const profileEditDiv = document.querySelector("#profile-edit");
+const inputPhotoProfile = document.querySelector("#input-photo-profile");
+const addPhotoProfile = document.querySelector("#add-photo-profile");
+const inputNickname = document.querySelector("#input-nickname");
+const inputLogin = document.querySelector("#input-login");
+const inputBirtday = document.querySelector("#input-birthday");
+const inputMainGoal = document.querySelector("#input-main-goal");
+const inputMail = document.querySelector("#input-mail");
+const profileAvatarEdit = document.querySelector("#profile-avatar-edit");
+const deletePhotoProfile = document.querySelector("#delete-photo-profile");
+const changeLogPass = document.querySelector("#change-logpass");
+const logpassInputContainer = document.querySelector("#logpass-input-container");
+const modalProfile = document.querySelector("#modal-profile");
+const closeProfileBtn = document.querySelector("#close-profile-btn");
+const confirmProfileBtn = document.querySelector("#confirm-profile-btn");
+const modalProfileInput = document.querySelector("#modal-profile-input");
+const passwordErr = document.querySelector("#password-err");
+const savePasswordBtn = document.querySelector("#save-password-btn");
+const inputPassword = document.querySelector("#input-password");
+const modalCreateDataProfile = document.querySelector("#modal-create-data-profile");
+const closeMcdpBtn = document.querySelector("#close-mcdp-btn");
+const mcdpBtnSave = document.querySelector("#mcdp-btn-save");
+const mcdpBtnCancel = document.querySelector("#mcdp-btn-cancel");
+const inputProfileErr = document.querySelector("#input-profile-err");
+const miniAvatar = document.querySelector("#mini-avatar");
+const deleteProfileBtn = document.querySelector("#delete-profile-btn");
+const deleteProfilePermonent = document.querySelector("#delete-profile-permonent");
+const closeDppBtn = document.querySelector("#close-dpp-btn");
+const dppBtnDelete = document.querySelector("#dpp-btn-delete");
+const dppBtnCancel = document.querySelector("#dpp-btn-cancel");
+const settingStreak = document.querySelector("#setting-streak");
+const modeStreakContainer = document.querySelector("#mode-streak-container");
+const anyMode = document.querySelector("#any-mode");
+const allMode = document.querySelector("#all-mode");
+const streakCount = document.querySelector("#streak-count");
+const emailStatus = document.querySelector("#email-status");
+const sendMailCode = document.querySelector("#send-mail-code");
+const inputCodeMail = document.querySelector("#input-code-mail");
+const confirmMailCode = document.querySelector("#confirm-mail-code");
+const sendMailErr = document.querySelector("#send-mail-err");
+const sendCodeErr = document.querySelector("#send-code-err");
 let selectedDateKey = "";
 function getCurrentUserId() {
     const user = JSON.parse(localStorage.getItem("currentUser"));
@@ -125,12 +168,27 @@ async function loadGoalsFromServer() {
 }
 loadGoalsFromServer();
 
+let currentAvatarURL = "";
+
 async function loadProfileFromServer() {
     if(!getCurrentUserId()) return;
     const response = await fetch("http://localhost:3000/api/profile?user_id=" + getCurrentUserId(), { cache: "no-store" });
     const user = await response.json();
     if(user.photoProfURL) {
+        currentAvatarURL = user.photoProfURL;
+        miniAvatar.src = "http://localhost:3000" + user.photoProfURL;
         profileAvatar.src = "http://localhost:3000" + user.photoProfURL;
+        profileAvatarEdit.src = "http://localhost:3000" + user.photoProfURL;
+    } else {
+        profileAvatar.src = "";
+        profileAvatarEdit.src = "";
+        miniAvatar.src = "";
+        currentAvatarURL = "";
+    }
+    if(user.isMailVerified === 1) {
+        emailStatus.textContent = "Почта подтверждена";
+    } else {
+        emailStatus.textContent = "Почта не подтверждена";
     }
     rusultNickName.textContent = user.nickname || "Не указано";
     resultLogin.textContent = user.login;
@@ -138,6 +196,12 @@ async function loadProfileFromServer() {
     resultRegist.textContent = user.createdAt;
     resultMainGoal.textContent = user.mainGoal || "Не указано";
     resultMail.textContent = user.email || "Не указанно";
+    streakCount.textContent = user.streakCount;
+    inputNickname.value = user.nickname || "";
+    inputBirtday.value = user.birthDate || "";
+    inputMainGoal.value = user.mainGoal || "";
+    inputMail.value = user.email || "";
+    inputLogin.value = user.login || "";
 }
 
 loadProfileFromServer();
@@ -212,6 +276,7 @@ function renderTasks() {
             });
             localStorage.setItem("myTaskArray", JSON.stringify(myDatabase));
             renderTasks();
+            await loadProfileFromServer();
         });
         li.appendChild(numberSpan);
         li.appendChild(span);
@@ -642,6 +707,10 @@ if (localStorage.getItem("currentUser")) {
 
 btnExit.addEventListener("click", function () {
     localStorage.removeItem("currentUser");
+    profileAvatar.src = "";
+    profileAvatarEdit.src = "";
+    miniAvatar.src = "";
+    currentAvatarURL = "";
     mainApp.classList.add("hidden");
     screenEnt.classList.remove("hidden");
     myDatabase = [];
@@ -877,3 +946,225 @@ async function subscribeUserToPush() {
 if (Notification.permission === "granted") {
     subscribeUserToPush();
 }
+
+pencilPtofileBtn.addEventListener("click", function(){
+    profileViewDiv.classList.toggle("hidden");
+    profileEditDiv.classList.toggle("hidden");
+});
+
+addPhotoProfile.addEventListener("click", function(){
+    inputPhotoProfile.classList.toggle("hidden");
+});
+
+async function updateProfileOnServer() {
+    const formData = new FormData();
+    formData.append("user_id", getCurrentUserId());
+    formData.append("nickname", inputNickname.value);
+    formData.append("birthDate", inputBirtday.value);
+    formData.append("mainGoal", inputMainGoal.value);
+    if(inputPhotoProfile.files.length > 0) {
+        formData.append("avatar", inputPhotoProfile.files[0]);
+    }
+    formData.append("photoProfURL", currentAvatarURL);
+    await fetch("http://localhost:3000/api/profile/update", {
+        method: "POST",
+        body: formData 
+    });
+    await loadProfileFromServer();
+    inputPhotoProfile.value = "";
+}
+inputNickname.addEventListener("change", updateProfileOnServer);
+inputBirtday.addEventListener("change", updateProfileOnServer);
+inputMainGoal.addEventListener("change", updateProfileOnServer);
+inputPhotoProfile.addEventListener("change", updateProfileOnServer);
+
+
+deletePhotoProfile.addEventListener("click", async function(){
+    await fetch("http://localhost:3000/api/photoprofile/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: getCurrentUserId() })
+    });
+    profileAvatar.src = "";
+    miniAvatar.src = "";
+    profileAvatarEdit.src = "";
+    currentAvatarURL = "";
+});
+
+changeLogPass.addEventListener("click", function(){
+    modalProfile.classList.remove("hidden");
+});
+
+closeProfileBtn.addEventListener("click", function(){
+    modalProfile.classList.add("hidden");
+});
+
+confirmProfileBtn.addEventListener("click", async function(){
+    const response = await fetch("http://localhost:3000/api/profile/verify-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            user_id: getCurrentUserId(),
+            password: modalProfileInput.value
+        })
+    });
+    if(response.ok) {
+        modalProfileInput.value = "";
+        passwordErr.textContent = "";
+        modalProfile.classList.add("hidden");
+        logpassInputContainer.classList.remove("hidden");
+    } else {
+        modalProfileInput.value = "";
+        passwordErr.textContent = "Неверный пароль..."
+    }
+});
+
+inputLogin.addEventListener("input", function(){
+    savePasswordBtn.classList.remove("hidden");
+});
+
+
+inputPassword.addEventListener("input", function(){
+    savePasswordBtn.classList.remove("hidden");
+});
+
+savePasswordBtn.addEventListener("click", function(){
+    modalCreateDataProfile.classList.remove("hidden");
+});
+
+closeMcdpBtn.addEventListener("click", function(){
+    modalCreateDataProfile.classList.add("hidden");
+});
+
+mcdpBtnCancel.addEventListener("click", function(){
+    modalCreateDataProfile.classList.add("hidden");
+});
+
+mcdpBtnSave.addEventListener("click", async function(){
+    const response = await fetch("http://localhost:3000/api/profile/credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            user_id: getCurrentUserId(),
+            login: inputLogin.value,
+            password: inputPassword.value
+        })
+    });
+    if(response.ok) {
+        modalCreateDataProfile.classList.add("hidden");
+        logpassInputContainer.classList.add("hidden");
+        savePasswordBtn.classList.add("hidden");
+        await loadProfileFromServer();
+    } else {
+        inputProfileErr.textContent = "Этот логин уже занят";
+    }
+});
+
+deleteProfileBtn.addEventListener("click", function(){
+    deleteProfilePermonent.classList.remove("hidden");
+});
+
+
+closeDppBtn.addEventListener("click", function(){
+    deleteProfilePermonent.classList.add("hidden");
+});
+
+dppBtnCancel.addEventListener("click", function(){
+    deleteProfilePermonent.classList.add("hidden");
+});
+
+
+dppBtnDelete.addEventListener("click", async function(){
+    await fetch("http://localhost:3000/api/profile/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            user_id: getCurrentUserId()
+        })
+    });
+    deleteProfilePermonent.classList.add("hidden");
+    profileScreen.classList.add("hidden");
+    mainScreen.classList.remove("hidden")
+    localStorage.removeItem("currentUser");
+    profileAvatar.src = "";
+    profileAvatarEdit.src = "";
+    miniAvatar.src = "";
+    currentAvatarURL = "";
+    mainApp.classList.add("hidden");
+    screenAuth.classList.remove("hidden");
+});
+
+settingStreak.addEventListener("click", function(){
+    modeStreakContainer.classList.toggle("hidden");
+});
+
+
+
+async function updateStreakMode(newMode) {
+    await fetch("http://localhost:3000/api/profile/streak-mode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            user_id: getCurrentUserId(),
+            streakMode: newMode
+        })
+    });
+    modeStreakContainer.classList.add("hidden");
+}
+
+anyMode.addEventListener("click", function(){
+    updateStreakMode("any");
+});
+
+
+
+allMode.addEventListener("click", function(){
+    updateStreakMode("all");
+});
+
+inputMail.addEventListener("input", function(){
+    sendMailCode.classList.remove("hidden");
+});
+
+sendMailCode.addEventListener("click", async function(){
+    const response = await fetch("http://localhost:3000/api/profile/send-email-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            user_id: getCurrentUserId(),
+            email: inputMail.value
+        })
+    });
+    if(response.ok) {
+    sendMailCode.classList.add("hidden");
+    inputCodeMail.classList.remove("hidden");
+    } else {
+        sendMailErr.textContent = "Не удалось отправить письмо";
+    }
+});
+
+inputCodeMail.addEventListener("input", function(){
+    confirmMailCode.classList.remove("hidden");
+});
+
+confirmMailCode.addEventListener("click", async function(){
+    const response = await fetch("http://localhost:3000/api/profile/verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            user_id: getCurrentUserId(),
+            code: inputCodeMail.value
+        })
+    });
+    if(response.ok) {
+    sendMailCode.classList.add("hidden");
+    inputCodeMail.classList.add("hidden");
+    confirmMailCode.classList.add("hidden");
+    await loadProfileFromServer();
+    inputCodeMail.value = "";
+    sendCodeErr.textContent = "";
+    sendMailErr.textContent = "";
+    } else {
+        sendCodeErr.textContent = "Неверный код подтверждения"
+    }
+});

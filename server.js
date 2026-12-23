@@ -8,6 +8,16 @@ app.use(express.json());
 const multer = require("multer");
 const crypto = require("crypto");
 const webpush = require("web-push");
+const nodemailer = require("nodemailer");
+const transporter = nodemailer.createTransport({
+    host: "smtp.yandex.ru",
+    port: 465,
+    secure: true,
+    auth: {
+        user: "Todo-app.mail@yandex.ru",
+        pass: "iofwhaxramjhitvl"
+    }
+});
 const publicVapidKey = "BIr4QZcF6ACeE6QoeU-rAUrJn4ENlGCdnyrB4Lo4orwBfdIKnSFSQESUcS3ydRwghqd-4OZjZLluUljhhOFWfuw";
 const privateVapidKey = "Marp6kI682qPnIwknJSD-d_mtlXGqjnD7-km2RQKFnE";
 webpush.setVapidDetails("mailto:test@example.com", publicVapidKey, privateVapidKey);
@@ -63,7 +73,13 @@ db.exec(`
     email TEXT UNIQUE,
     photoProfURL TEXT,
     mainGoal TEXT,
-    createdAt TEXT NOT NULL
+    createdAt TEXT NOT NULL,
+    streakCount INTEGER DEFAULT 0,
+    lastStreakDate TEXT,
+    streakMode TEXT DEFAULT 'any',
+    emailCode TEXT,
+    isMailVerified INTEGER DEFAULT 0,
+    pendingEmail TEXT
     )
 `)
 
@@ -92,7 +108,65 @@ app.post("/api/tasks/toggle", function (req, res) {
     const taskId = Number(req.body.id);
     const isDoneValue = req.body.isDone ? 1 : 0;
     db.exec(`UPDATE tasks SET isDone = ${isDoneValue} WHERE id = ${taskId}`);
+    if(isDoneValue === 1) {
+        const task = db.prepare("SELECT user_id FROM tasks WHERE id = ?").get(taskId);
+        const user = db.prepare("SELECT streakCount, lastStreakDate, streakMode FROM users WHERE id = ?").get(task.user_id);
+        let canCountStreak = false;
+        if(user.streakMode === "any") {
+            canCountStreak = true;
+        }
+        if(user.streakMode === "all") {
+            const uncompleted = db.prepare("SELECT COUNT(*) AS cnt FROM tasks WHERE user_id = ? AND isDone = 0").get(task.user_id);
+            if(uncompleted.cnt === 0) {
+                canCountStreak = true;
+            }
+        }
+        if(canCountStreak === true) {
+            const today = new Date().toLocaleDateString("sv-SE");
+            const yesterday  = new Date(Date.now() - 86400000).toLocaleDateString("sv-SE");
+            if(user.lastStreakDate !== today) {
+                const newStreak = (user.lastStreakDate === yesterday) ? user.streakCount + 1 : 1;
+                db.prepare("UPDATE users SET streakCount = ?, lastStreakDate = ? WHERE id = ?").run(newStreak, today, task.user_id);
+            }
+        }
+    }
     res.json({ id: taskId, isDone: isDoneValue });
+});
+
+app.post("/api/profile/send-email-code", async function (req, res) {
+    const userId = req.body.user_id;
+    const newEmail = req.body.email.trim();
+    const existingUser = db.prepare("SELECT id FROM users WHERE email = ?").get(newEmail);
+    if(existingUser) {
+        return res.status(400).json({ error: "Эта почта привязана к другому аккаунту" });
+    }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    db.prepare("UPDATE users SET pendingEmail = ?, emailCode = ? WHERE id = ?").run(newEmail, code, userId);
+    try {
+        await transporter.sendMail({
+            from: '"Задачник" <Todo-app.mail@yandex.ru>',
+            to: newEmail,
+            subject: "Код подтверждения почты",
+            text: "Ваш код подтверждения: " + code
+        });
+        res.json({ success: true });
+    }
+    catch (err) {
+        console.log("Ошибка отправки письма:", err);
+        res.status(500).json({ error: "Не удалось отправить письмо" });
+    }
+ });
+
+app.post("/api/profile/verify-email", function(req, res){
+    const userId = req.body.user_id;
+    const code = req.body.code.trim();
+    const user = db.prepare("SELECT emailCode, pendingEmail FROM users WHERE id = ?").get(userId);
+    if(user && user.emailCode === code) {
+    db.prepare("UPDATE users SET email = ?, isMailVerified = 1, pendingEmail = NULL, emailCode = NULL WHERE id = ?").run(user.pendingEmail, userId)
+    res.json({ success: true });
+    } else {
+        res.status(400).json({ error: "Неверный код подтверждения" });
+    }
 });
 
 app.get("/api/tasks", function (req, res) {
@@ -120,10 +194,16 @@ app.get("/api/habits", function (req, res) {
 });
 
 app.get("/api/profile", function (req, res) {
-    const stmt = db.prepare("SELECT id, login, nickname, birthDate, email, photoProfURL, mainGoal, createdAt FROM users WHERE id = ?");
+    const stmt = db.prepare("SELECT id, login, nickname, birthDate, email, photoProfURL, mainGoal, createdAt, streakCount, lastStreakDate, streakMode, isMailVerified FROM users WHERE id = ?");
     const profileFromDb = stmt.get(req.query.user_id);
     if (!profileFromDb) {
         return res.status(404).json({ error: "Пользователь не найден" });
+    }
+    const today = new Date().toLocaleDateString("sv-SE");
+    const yesterday = new Date(Date.now() - 86400000).toLocaleDateString("sv-SE");
+    if(profileFromDb.streakCount > 0 && profileFromDb.lastStreakDate !== today && profileFromDb.lastStreakDate !== yesterday) {
+        profileFromDb.streakCount = 0;
+        db.prepare("UPDATE users SET streakCount = 0 WHERE id = ?").run(profileFromDb.id);
     }
     res.json(profileFromDb);
 });
@@ -143,7 +223,7 @@ app.post("/api/tasks", function (req, res) {
 });
 app.post("/api/goals", function (req, res) {
     const newGoal = req.body;
-    const stmt = db.prepare("INSERT INTO goals (user_id, title, deadline, description) VALUES (?, ?, ?)");
+    const stmt = db.prepare("INSERT INTO goals (user_id, title, deadline, description) VALUES (?, ?, ?, ?)");
     const result = stmt.run(newGoal.user_id, newGoal.title, newGoal.deadline, newGoal.description);
     res.json({
         user_id: newGoal.user_id,
@@ -258,10 +338,10 @@ app.post("/api/subscribe", function (req, res) {
 });
 
 app.post("/api/profile/update", upload.single("avatar"), function (req, res) {
-    const photoProfURL = req.file ? "/uploads/" + req.file.filename : req.body.photoProfURL;
+    const photoProfURL = req.file ? "/uploads/" + req.file.filename : (req.body.photoProfURL || null);
     const updateProfile = req.body;
-    const stmt = db.prepare("UPDATE users SET nickname = ?, birthDate = ?, email = ?, mainGoal = ?, photoProfURL = ? WHERE id = ?");
-    const res1 = stmt.run(updateProfile.nickname, updateProfile.birthDate, updateProfile.email || null, updateProfile.mainGoal, photoProfURL, updateProfile.user_id);
+    const stmt = db.prepare("UPDATE users SET nickname = ?, birthDate = ?, mainGoal = ?, photoProfURL = ? WHERE id = ?");
+    const res1 = stmt.run(updateProfile.nickname, updateProfile.birthDate, updateProfile.mainGoal, photoProfURL, updateProfile.user_id);
     res.json({
         user_id: updateProfile.user_id,
         id: Number(res1.lastInsertRowid),
@@ -271,6 +351,68 @@ app.post("/api/profile/update", upload.single("avatar"), function (req, res) {
         mainGoal: updateProfile.mainGoal,
         photoProfURL: photoProfURL
     })
+});
+
+app.post("/api/photoprofile/delete", function(req, res){
+    const photoProfileId = req.body.user_id;
+    const stmt = db.prepare("UPDATE users SET photoProfURL = NULL WHERE id = ?");
+    const result = stmt.run(photoProfileId);
+    res.json({ success: true });
+});
+
+app.post("/api/profile/verify-password", function(req, res){
+    const changePassword = req.body;
+    const hashedPasswordChange = crypto.createHash("sha256").update(changePassword.password).digest("hex");
+    const stmt = db.prepare("SELECT password FROM users WHERE id = ?");
+    const userFromDb = stmt.get(changePassword.user_id);
+    if (userFromDb && hashedPasswordChange === userFromDb.password) {
+        res.json({ success: true });
+    } else {
+        res.status(401).json({ success: false, error:"Неверный пароль" })
+    }
+});
+
+
+app.post("/api/profile/credentials", function(req, res){
+    const changePassLog = req.body;
+    try {
+        if(changePassLog.login && changePassLog.login.trim() !== "") {
+            const stmtLogin = db.prepare("UPDATE users SET login = ? WHERE id = ?");
+            stmtLogin.run(changePassLog.login.trim(), changePassLog.user_id);
+        }
+        if(changePassLog.password && changePassLog.password.trim() !== "") {
+            const newHashedPassword = crypto.createHash("sha256").update(changePassLog.password).digest("hex");
+            const stmtPass = db.prepare("UPDATE users SET password = ? WHERE id = ?");
+            stmtPass.run(newHashedPassword, changePassLog.user_id);
+        }
+        res.json({ success: true });
+    } catch(err) {
+        res.status(401).json({ error: "Этот логин уже занят" })
+    }
+});
+
+app.post("/api/profile/delete", function(req, res){
+    const profDeleteId = req.body;
+    const stmtProf = db.prepare("DELETE FROM users WHERE id = ?");
+    const stmtCalendar = db.prepare("DELETE FROM calendar WHERE user_id = ?");
+    const stmtGoals = db.prepare("DELETE FROM goals WHERE user_id = ?");
+    const stmtHabits = db.prepare("DELETE FROM habits WHERE user_id = ?");
+    const stmtPushSubscriptions = db.prepare("DELETE FROM push_subscriptions WHERE user_id = ?");
+    const stmtTasks = db.prepare("DELETE FROM tasks WHERE user_id = ?");
+    stmtProf.run(profDeleteId.user_id);
+    stmtCalendar.run(profDeleteId.user_id);
+    stmtGoals.run(profDeleteId.user_id);
+    stmtHabits.run(profDeleteId.user_id);
+    stmtPushSubscriptions.run(profDeleteId.user_id);
+    stmtTasks.run(profDeleteId.user_id);
+    res.json({ success: true });
+});
+
+app.post("/api/profile/streak-mode", function(req, res){
+    const mode = req.body;
+    const stmt = db.prepare("UPDATE users SET streakMode = ? WHERE id = ?");
+    stmt.run(mode.streakMode, mode.user_id);
+    res.json({ success: true });
 });
 
 const serverHabitTimers = {};
