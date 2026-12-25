@@ -53,7 +53,15 @@
                     </ul>
                 </section>
             </section>
-            <section id="screenSettings" class="hidden"></section>
+            <section id="screenSettings" class="hidden">
+                <div class="setting-row">
+                    <span>Запомнить меня (не выходить после закрытия браузера)</span>
+                    <label class="switch">
+                    <input type="checkbox" id="remember-me-toggle" autocomplete="off">
+                    <span class="slider"></span>
+                    </label>
+                </div>
+            </section>
             <section id="screenCalendar" class="hidden">
                 <div class="calendar-clock-box">
                     <div id="liveClock">00:00:00</div>
@@ -244,6 +252,8 @@
         <input type="text" id="ent-login" placeholder="Введите логин">
         <input type="password" id="ent-password" placeholder="Введите пароль">
         <p id="ent-error"></p>
+        <span id="btn-forget-passlog">Забыли логин или пароль?</span>
+        <span id="result-shift-password"></span>
         <button id="btn-login">Войти</button>
         <button id="register-btn">Зарегистрироваться</button>
     </section>
@@ -303,6 +313,23 @@
                 <h2 id="dpp-title">Вы уверены что хотите удалить аккаунт?</h2>
                 <button id="dpp-btn-delete">Удалить</button>
                 <button id="dpp-btn-cancel">Отмена</button>
+            </div>
+    </div>
+    <div id="forger-pass-log-modal" class="hidden modal">
+            <div class="modal-content">
+                <button id="close-fplm-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg></button>
+                <h2 id="dpp-title">Воссстановление пароля и логина</h2>
+                <input id="input-mail-fplm" placeholder="Введите привязанную почту">
+                <button id="fplm-btn-send">Отправить код подтверждения</button>
+                <span id="fplm-err-mail"></span>
+                <input id="input-code-fplm" class="hidden" placeholder="Введите код из письма">
+                <input id="input-password-fplm" type="password" class="hidden" placeholder="Введите обновлённый пароль">
+                <span id="fplm-err-code"></span>
+                <button id="btn-fplm-save" class="hidden">Сохранить новый пароль</button>
             </div>
     </div>
         <script src="script.js"></script>

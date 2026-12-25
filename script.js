@@ -110,9 +110,22 @@ const inputCodeMail = document.querySelector("#input-code-mail");
 const confirmMailCode = document.querySelector("#confirm-mail-code");
 const sendMailErr = document.querySelector("#send-mail-err");
 const sendCodeErr = document.querySelector("#send-code-err");
+const btnForgetPassLog = document.querySelector("#btn-forget-passlog");
+const forgetPassLogModal = document.querySelector("#forger-pass-log-modal");
+const inputMailFplm = document.querySelector("#input-mail-fplm");
+const ftpmBtnSend = document.querySelector("#fplm-btn-send");
+const closeFplmBtn = document.querySelector("#close-fplm-btn");
+const inputCodeFplm = document.querySelector("#input-code-fplm");
+const inputPasswordFplm = document.querySelector("#input-password-fplm");
+const btnFplmSave = document.querySelector("#btn-fplm-save");
+const fplmErrMail = document.querySelector("#fplm-err-mail");
+const resultShiftPassword = document.querySelector("#result-shift-password");
+const fplmErrCode = document.querySelector("#fplm-err-code");
+const rememberMeToggle = document.querySelector("#remember-me-toggle");
 let selectedDateKey = "";
 function getCurrentUserId() {
-    const user = JSON.parse(localStorage.getItem("currentUser"));
+    const raw = localStorage.getItem("currentUser") ||  sessionStorage.getItem("currentUser");
+    const user = JSON.parse(raw);
     return user ? user.id : null;
 }
 
@@ -683,7 +696,13 @@ btnRegistr.addEventListener("click", async function () {
     });
     if (response.ok) {
         const user = await response.json();
-        localStorage.setItem("currentUser", JSON.stringify(user));
+        if (rememberMeToggle.checked) {
+            localStorage.setItem("currentUser", JSON.stringify(user));
+            sessionStorage.removeItem("currentUser");
+        } else {
+            sessionStorage.setItem("currentUser", JSON.stringify(user));
+            localStorage.removeItem("currentUser");
+        }
         await loadTasksFromServer();
         await loadGoalsFromServer();
         await loadCalendarFromServer();
@@ -699,7 +718,7 @@ btnRegistr.addEventListener("click", async function () {
     }
 });
 
-if (localStorage.getItem("currentUser")) {
+if (getCurrentUserId()) {
     screenAuth.classList.add("hidden");
     mainApp.classList.remove("hidden");
 }
@@ -707,6 +726,7 @@ if (localStorage.getItem("currentUser")) {
 
 btnExit.addEventListener("click", function () {
     localStorage.removeItem("currentUser");
+    sessionStorage.removeItem("currentUser");
     profileAvatar.src = "";
     profileAvatarEdit.src = "";
     miniAvatar.src = "";
@@ -732,7 +752,13 @@ btnLogin.addEventListener("click", async function () {
     });
     if (response.ok) {
         const user = await response.json();
-        localStorage.setItem("currentUser", JSON.stringify(user));
+        if (rememberMeToggle.checked) {
+            localStorage.setItem("currentUser", JSON.stringify(user));
+            sessionStorage.removeItem("currentUser");
+        } else {
+            sessionStorage.setItem("currentUser", JSON.stringify(user));
+            localStorage.removeItem("currentUser");
+        }
         await loadTasksFromServer();
         await loadGoalsFromServer();
         await loadCalendarFromServer();
@@ -742,8 +768,6 @@ btnLogin.addEventListener("click", async function () {
         profileScreen.classList.add("hidden");
         mainApp.classList.remove("hidden");
         mainScreen.classList.remove("hidden");
-
-
     } else {
         const errData = await response.json();
         entError.textContent = errData.error;
@@ -1086,6 +1110,7 @@ dppBtnDelete.addEventListener("click", async function(){
     profileScreen.classList.add("hidden");
     mainScreen.classList.remove("hidden")
     localStorage.removeItem("currentUser");
+    sessionStorage.removeItem("currentUser");
     profileAvatar.src = "";
     profileAvatarEdit.src = "";
     miniAvatar.src = "";
@@ -1166,5 +1191,78 @@ confirmMailCode.addEventListener("click", async function(){
     sendMailErr.textContent = "";
     } else {
         sendCodeErr.textContent = "Неверный код подтверждения"
+    }
+});
+
+btnForgetPassLog.addEventListener("click", function(){
+    forgetPassLogModal.classList.remove("hidden");
+});
+
+closeFplmBtn.addEventListener("click", function(){
+    forgetPassLogModal.classList.add("hidden");
+});
+
+ftpmBtnSend.addEventListener("click", async function(){
+    const email = inputMailFplm.value;
+    const response = await fetch("http://localhost:3000/api/auth/forgot-send-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            email: email
+        })
+    });
+    if(response.ok) {
+        inputCodeFplm.classList.remove("hidden");
+        inputPasswordFplm.classList.remove("hidden");
+        btnFplmSave.classList.remove("hidden");
+        fplmErrMail.textContent = "";
+    } else {
+        fplmErrMail.textContent = "Аккаунт с такой же подтверждённой почтой не найден!";
+    }
+});
+
+btnFplmSave.addEventListener("click", async function(){
+    const email = inputMailFplm.value;
+    const code = inputCodeFplm.value;
+    const password = inputPasswordFplm.value;
+    const response = await fetch("http://localhost:3000/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            email: email,
+            code: code,
+            password: password
+        })
+    });
+    if(response.ok) {
+        inputCodeFplm.classList.add("hidden");
+        inputPasswordFplm.classList.add("hidden");
+        btnFplmSave.classList.add("hidden");
+        forgetPassLogModal.classList.add("hidden");
+        fplmErrCode.textContent = "";
+        inputMailFplm.value = "";
+        inputCodeFplm.value = "";
+        inputPasswordFplm.value = "";
+        resultShiftPassword.textContent = "Пароль успешно изменён, введите его для входа в аккаунт!";
+    } else {
+        fplmErrCode.textContent = "Неверный код восстановления!";
+    }
+});
+
+const savedSetting = localStorage.getItem("rememberMeSetting");
+rememberMeToggle.checked = (savedSetting === "false") ? false : true;
+
+
+rememberMeToggle.addEventListener("change", function () {
+    localStorage.setItem("rememberMeSetting", rememberMeToggle.checked);
+    const rawUser = localStorage.getItem("currentUser") || sessionStorage.getItem("currentUser");
+    if (!rawUser) return;
+
+    if (rememberMeToggle.checked) {
+        localStorage.setItem("currentUser", rawUser);
+        sessionStorage.removeItem("currentUser");
+    } else {
+        sessionStorage.setItem("currentUser", rawUser);
+        localStorage.removeItem("currentUser");
     }
 });

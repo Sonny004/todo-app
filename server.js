@@ -9,6 +9,7 @@ const multer = require("multer");
 const crypto = require("crypto");
 const webpush = require("web-push");
 const nodemailer = require("nodemailer");
+const { error } = require("console");
 const transporter = nodemailer.createTransport({
     host: "smtp.yandex.ru",
     port: 465,
@@ -413,6 +414,43 @@ app.post("/api/profile/streak-mode", function(req, res){
     const stmt = db.prepare("UPDATE users SET streakMode = ? WHERE id = ?");
     stmt.run(mode.streakMode, mode.user_id);
     res.json({ success: true });
+});
+
+app.post("/api/auth/forgot-send-code", async function(req, res){
+    const forgotEmail = req.body.email.trim();
+    const user = db.prepare("SELECT id, login FROM users WHERE email = ? AND isMailVerified = 1").get(forgotEmail);
+    if (!user) {
+        return res.status(404).json({ error: "Аккаунт с такой же подтверждённой почтой не найден!"});
+    }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    db.prepare("UPDATE users SET emailCode = ? WHERE id = ?").run(code, user.id)
+    try {
+        await transporter.sendMail({
+            from: '"Задачник" <Todo-app.mail@yandex.ru>',
+            to: forgotEmail,
+            subject: "Код подтверждения почты",
+            text: "Ваш код подтверждения: " + code + "\nВаш логин:" + user.login
+        });
+        res.json({ success: true });
+    } 
+    catch(err) {
+        console.log("Ошибка отправки письма:", err);
+        res.status(500).json({ error: "Не удалось отправить письмо"});
+    }
+});
+
+app.post("/api/auth/reset-password", async function(req, res){
+    const email = req.body.email;
+    const code = req.body.code;
+    const newPassword = req.body.password;
+    const user = db.prepare("SELECT id, emailCode FROM users WHERE email = ?").get(email);
+    if(user && user.emailCode && user.emailCode === code) {
+        const realPassword = crypto.createHash("sha256").update(newPassword).digest("hex");
+        db.prepare("UPDATE users SET password = ?, emailCode = NULL WHERE id = ?").run(realPassword, user.id);
+        res.json({ success: true });
+    } else {
+        res.status(400).json({ error: "Неверный код восстановления!" });
+    }
 });
 
 const serverHabitTimers = {};
